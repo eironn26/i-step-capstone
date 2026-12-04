@@ -57,3 +57,28 @@ body {
   .print-area * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   @page { margin: 12mm; }
 }
+
+/* Iwas sobrang lapad kapag naka-zoom */
+img, video, canvas, svg {
+  max-width: 100%;
+}
+
+img, video {
+  height: auto;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+p, h1, h2, h3, h4, td, a {
+  overflow-wrap: break-word;
+}
+
+/* Iwas auto-zoom sa iPhone kapag nag-tap sa input */
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
