@@ -18,7 +18,7 @@ const Quiz = {
          (title, description, classroom_id, creator_id, cover_image_url,
           time_limit, is_randomized, show_leaderboard, allow_retakes, max_retakes,
           assessment_type, delivery_mode, grading_period, topic, is_practice, reveal_policy, due_at, total_time_limit)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
        RETURNING *`,
       [
         title,
