@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen relative overflow-hidden">
@@ -47,32 +48,43 @@ const HomePage: React.FC = () => {
       </div>
 
       {/* Navbar - glassmorphism */}
-      <nav className="relative z-10 flex items-center justify-between px-8 py-5 bg-white/5 backdrop-blur-md border-b border-white/10">
-        <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-          <img
-            src={process.env.PUBLIC_URL + '/i-step.png'}
-            alt="I-STEP Logo"
-            className="w-10 h-10 object-contain"
-          />
-          <span className="text-white font-bold text-xl tracking-wide">I-STEP</span>
-        </div>
-        <div className="flex items-center gap-8">
-          <button onClick={() => navigate('/')} className="text-white/80 hover:text-white transition-colors font-medium text-sm bg-transparent border-none cursor-pointer">Home</button>
-          <button onClick={() => navigate('/about')} className="text-white/80 hover:text-white transition-colors font-medium text-sm bg-transparent border-none cursor-pointer">About I-STEP</button>
-          <button onClick={() => navigate('/contact')} className="text-white/80 hover:text-white transition-colors font-medium text-sm bg-transparent border-none cursor-pointer">Contact</button>
+      <nav className="relative z-20 bg-white/5 backdrop-blur-md border-b border-white/10">
+        <div className="w-full max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-x-4 px-4 sm:px-8 py-5">
+          <div className="flex items-center gap-3 shrink-0 whitespace-nowrap cursor-pointer" onClick={() => navigate('/')}>
+            <img
+              src={process.env.PUBLIC_URL + '/i-step.png'}
+              alt="I-STEP Logo"
+              className="w-10 h-10 object-contain"
+            />
+            <span className="text-white font-bold text-xl tracking-wide">I-STEP</span>
+          </div>
+          {/* Menu button - lalabas lang kapag maliit ang screen o naka-zoom in */}
           <button
-            onClick={() => navigate('/login')}
-            className="bg-plmun-gold hover:bg-plmun-gold-dark text-white font-bold px-6 py-2 rounded-full transition-colors text-sm">
-            Login
+            type="button"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle menu"
+            aria-expanded={menuOpen}
+            className="md:hidden text-white text-2xl leading-none w-10 h-10 bg-transparent border border-white/30 rounded-lg cursor-pointer">
+            {menuOpen ? '\u2715' : '\u2630'}
           </button>
+          <div className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col items-start gap-4 pt-4 md:flex md:w-auto md:flex-row md:items-center md:gap-8 md:pt-0 whitespace-nowrap`}>
+            <button onClick={() => { setMenuOpen(false); navigate('/'); }} className="text-white/80 hover:text-white transition-colors font-medium text-sm bg-transparent border-none cursor-pointer">Home</button>
+            <button onClick={() => navigate('/about')} className="text-white/80 hover:text-white transition-colors font-medium text-sm bg-transparent border-none cursor-pointer">About I-STEP</button>
+            <button onClick={() => navigate('/contact')} className="text-white/80 hover:text-white transition-colors font-medium text-sm bg-transparent border-none cursor-pointer">Contact</button>
+            <button
+              onClick={() => navigate('/login')}
+              className="bg-plmun-gold hover:bg-plmun-gold-dark text-white font-bold px-6 py-2 rounded-full transition-colors text-sm">
+              Login
+            </button>
+          </div>
         </div>
       </nav>
 
       {/* Hero Section */}
-      <div className="relative z-10 flex items-center min-h-[calc(100vh-72px)] px-8 lg:px-16">
+      <div className="relative z-10 w-full max-w-[1920px] mx-auto flex flex-col lg:flex-row items-center gap-12 lg:gap-6 min-h-[calc(100vh-81px)] px-4 sm:px-8 lg:px-16 py-10 lg:py-6">
 
         {/* Left Content */}
-        <div className="flex-1 max-w-xl">
+        <div className="w-full min-w-0 max-w-xl lg:flex-1">
 
           {/* Glassmorphism pill badge */}
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-1.5 mb-6">
@@ -80,13 +92,13 @@ const HomePage: React.FC = () => {
             <span className="text-white/80 text-xs font-medium tracking-widest uppercase">Interactive Learning Platform</span>
           </div>
 
-          <h1 className="text-white font-black text-5xl lg:text-6xl leading-tight mb-4 drop-shadow-lg">
-            Welcome to <span className="text-plmun-gold">I-STEP</span>
+          <h1 className="text-white font-black text-4xl sm:text-5xl lg:text-6xl leading-tight mb-4 drop-shadow-lg">
+            Welcome to <span className="text-plmun-gold whitespace-nowrap">I-STEP</span>
           </h1>
           <p className="text-white/60 text-base mb-8">
             Welcome to I-STEP: Your Interactive Learning Partner
           </p>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <button
               onClick={() => navigate('/login')}
               className="bg-plmun-gold hover:bg-plmun-gold-dark text-white font-black text-sm px-8 py-3 rounded-full transition-all hover:scale-105 uppercase tracking-widest shadow-lg shadow-[#c9a84c]/20">
@@ -100,7 +112,7 @@ const HomePage: React.FC = () => {
           </div>
 
           {/* Stats row */}
-          <div className="flex gap-8 mt-12">
+          <div className="flex gap-4 sm:gap-8 mt-12">
             <div>
               <p className="text-white font-black text-2xl">20K+</p>
               <p className="text-white/50 text-xs uppercase tracking-wider">Students</p>
@@ -119,10 +131,10 @@ const HomePage: React.FC = () => {
         </div>
 
         {/* Right Content - Building Image + Partner Logos */}
-        <div className="flex-1 flex flex-col justify-center items-center relative gap-5">
+        <div className="w-full min-w-0 lg:flex-1 flex flex-col justify-center items-center relative gap-5">
 
           {/* Circular Building Image */}
-          <div className="relative w-[420px] h-[420px] lg:w-[500px] lg:h-[500px]">
+          <div className="relative w-full max-w-[420px] lg:max-w-[500px] aspect-square">
 
             {/* Outer glow ring */}
             <div className="absolute inset-0 rounded-full border border-plmun-gold/30" />
@@ -141,8 +153,7 @@ const HomePage: React.FC = () => {
 
             {/* Glassmorphism floating card */}
             <div
-              className="absolute bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 text-center shadow-xl"
-              style={{ right: '-20px', bottom: '80px' }}>
+              className="absolute right-0 sm:-right-5 bottom-[16%] bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 text-center shadow-xl">
               <p className="text-plmun-gold font-black text-xl">100%</p>
               <p className="text-white/70 text-xs uppercase tracking-wider">State-funded</p>
             </div>
@@ -154,7 +165,7 @@ const HomePage: React.FC = () => {
           </div>
 
           {/* Partner School Logos */}
-          <div className="flex items-center justify-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5 lg:gap-3 2xl:gap-5">
             {[
               { src: '/plmun-seal.png', alt: 'PLMUN' },
               { src: '/ieti-logo.png', alt: 'IETI' },
@@ -163,7 +174,7 @@ const HomePage: React.FC = () => {
             ].map((logo) => (
               <div
                 key={logo.alt}
-                className="w-32 h-32 rounded-full bg-white/90 border-2 border-plmun-gold/50 flex items-center justify-center p-2 hover:border-plmun-gold hover:scale-110 transition-all duration-300 shadow-lg cursor-pointer"
+                className="w-16 h-16 sm:w-28 sm:h-28 lg:w-24 lg:h-24 xl:w-32 xl:h-32 rounded-full bg-white/90 border-2 border-plmun-gold/50 flex items-center justify-center p-2 hover:border-plmun-gold hover:scale-110 transition-all duration-300 shadow-lg cursor-pointer"
               >
                 <img
                   src={process.env.PUBLIC_URL + logo.src}
