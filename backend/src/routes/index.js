@@ -14,6 +14,7 @@ const activity = require('../controllers/activityController');
 const assessment = require('../controllers/assessmentController');
 const grades = require('../controllers/gradeController');
 const students = require('../controllers/studentController');
+const { asyncHandler, createError } = require('../middleware/errorHandler');
 
 // ============================================================
 // AUTH ROUTES
@@ -149,7 +150,8 @@ router.get('/admin/users', authenticate, authorize('admin'), async (req, res) =>
   const { page = 1, limit = 20, role, search } = req.query;
   const offset = (page - 1) * limit;
 
-  let whereClause = 'WHERE 1=1';
+  // Developer accounts are hidden from admins
+  let whereClause = "WHERE role::text <> 'developer'";
   const params = [];
   let paramIdx = 1;
 
@@ -185,12 +187,68 @@ router.get('/admin/users', authenticate, authorize('admin'), async (req, res) =>
   });
 });
 
-router.patch('/admin/users/:userId/status', authenticate, authorize('admin'), async (req, res) => {
+// Admins manage teachers/students only: developer accounts are hidden and protected.
+router.patch('/admin/users/:userId/status', authenticate, authorize('admin'), asyncHandler(async (req, res) => {
   const { query } = require('../config/database');
-  const { isActive } = req.body;
-  await query('UPDATE users SET is_active = $1 WHERE id = $2', [isActive, req.params.userId]);
+  const isActive = !!req.body.isActive;
+
+  const found = await query('SELECT id, email, role FROM users WHERE id = $1', [req.params.userId]);
+  if (!found.rows.length) throw createError('User not found', 404);
+  const target = found.rows[0];
+  if (target.role === 'developer') throw createError('User not found', 404);
+  if (target.id === req.user.id) throw createError('You cannot change the status of your own account', 400);
+
+  await query('UPDATE users SET is_active = $1 WHERE id = $2', [isActive, target.id]);
+
+  // Audit trail (visible to developers). A logging failure never blocks the action itself.
+  try {
+    await query(
+      `INSERT INTO developer_audit_logs (actor_id, actor_email, actor_role, action, target_id, target_email, details)
+       VALUES ($1, $2, 'admin', 'set_status', $3, $4, $5)`,
+      [req.user.id, req.user.email || null, target.id, target.email, JSON.stringify({ isActive })]
+    );
+  } catch (e) {
+    console.error('Admin audit log failed:', e.message);
+  }
+
   res.json({ success: true, message: 'User status updated' });
-});
+}));
+
+// Read-only overview of every teacher (admin = dean view)
+router.get('/admin/teachers', authenticate, authorize('admin'), asyncHandler(async (req, res) => {
+  const { query } = require('../config/database');
+  const { search } = req.query;
+
+  const params = [];
+  let where = "WHERE u.role::text = 'teacher'";
+  if (search) {
+    params.push(`%${search}%`);
+    where += ' AND (u.email ILIKE $1 OR u.username ILIKE $1 OR u.first_name ILIKE $1 OR u.last_name ILIKE $1)';
+  }
+
+  const result = await query(
+    `SELECT u.id, u.first_name, u.last_name, u.email, u.username, u.is_active, u.last_login, u.created_at,
+       (SELECT COUNT(*)::int FROM classrooms c WHERE c.teacher_id = u.id AND c.is_active = true) AS classroom_count,
+       (SELECT COUNT(DISTINCT cm.user_id)::int FROM classroom_members cm
+          JOIN classrooms c ON c.id = cm.classroom_id
+          WHERE c.teacher_id = u.id AND c.is_active = true AND cm.is_active = true) AS student_count,
+       (SELECT COUNT(*)::int FROM quizzes q WHERE q.creator_id = u.id) AS quiz_count,
+       (SELECT COUNT(*)::int FROM assignments a WHERE a.creator_id = u.id) AS assignment_count,
+       COALESCE((
+         SELECT json_agg(json_build_object(
+                  'id', c.id, 'name', c.name, 'subject', c.subject,
+                  'students', (SELECT COUNT(*)::int FROM classroom_members m WHERE m.classroom_id = c.id AND m.is_active = true)
+                ) ORDER BY c.name)
+         FROM classrooms c WHERE c.teacher_id = u.id AND c.is_active = true
+       ), '[]'::json) AS classrooms
+     FROM users u
+     ${where}
+     ORDER BY u.last_name, u.first_name`,
+    params
+  );
+
+  res.json({ success: true, data: result.rows, total: result.rows.length });
+}));
 
 // ============================================================
 // DEVELOPER ROUTES (role: developer only)

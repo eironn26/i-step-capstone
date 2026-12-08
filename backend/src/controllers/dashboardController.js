@@ -156,22 +156,22 @@ const getTeacherDashboard = asyncHandler(async (req, res) => {
 const getAdminDashboard = asyncHandler(async (req, res) => {
   const stats = await query(
     `SELECT
-      (SELECT COUNT(*) FROM users WHERE is_active = true) as total_users,
+      (SELECT COUNT(*) FROM users WHERE is_active = true AND role::text <> 'developer') as total_users,
       (SELECT COUNT(*) FROM users WHERE role = 'teacher' AND is_active = true) as total_teachers,
       (SELECT COUNT(*) FROM users WHERE role = 'student' AND is_active = true) as total_students,
       (SELECT COUNT(*) FROM classrooms WHERE is_active = true) as total_classrooms,
       (SELECT COUNT(*) FROM quizzes) as total_quizzes,
       (SELECT COUNT(*) FROM submissions) as total_submissions,
-      (SELECT COUNT(*) FROM users WHERE created_at > NOW() - INTERVAL '30 days') as new_users_month`
+      (SELECT COUNT(*) FROM users WHERE created_at > NOW() - INTERVAL '30 days' AND role::text <> 'developer') as new_users_month`
   );
 
   const recentUsers = await query(
-    'SELECT id, first_name, last_name, email, role, created_at FROM users ORDER BY created_at DESC LIMIT 10'
+    "SELECT id, first_name, last_name, email, role, created_at FROM users WHERE role::text <> 'developer' ORDER BY created_at DESC LIMIT 10"
   );
 
   const userGrowth = await query(
     `SELECT DATE_TRUNC('day', created_at) as date, COUNT(*) as count, role
-     FROM users WHERE created_at > NOW() - INTERVAL '30 days'
+     FROM users WHERE created_at > NOW() - INTERVAL '30 days' AND role::text <> 'developer'
      GROUP BY DATE_TRUNC('day', created_at), role ORDER BY date`
   );
 

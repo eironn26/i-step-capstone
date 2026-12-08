@@ -23,6 +23,7 @@ import JoinQuizPage from './pages/quiz/JoinQuizPage';
 import LeaderboardPage from './pages/gamification/LeaderboardPage';
 import BadgesPage from './pages/gamification/BadgesPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
+import AdminTeachersPage from './pages/admin/AdminTeachersPage';
 import DeveloperUsersPage from './pages/developer/DeveloperUsersPage';
 import DeveloperAuditPage from './pages/developer/DeveloperAuditPage';
 import DeveloperLayout from './components/developer/DeveloperLayout';
@@ -97,6 +98,7 @@ function App() {
           <Route path="/badges" element={<BadgesPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><AdminUsersPage /></ProtectedRoute>} />
+          <Route path="/admin/teachers" element={<ProtectedRoute roles={['admin']}><AdminTeachersPage /></ProtectedRoute>} />
         </Route>
 
         {/* Developer area (separate layout, not part of the dashboard) */}

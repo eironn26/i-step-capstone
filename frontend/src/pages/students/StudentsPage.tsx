@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import toast from 'react-hot-toast';
 import { studentAPI } from '../../services/api';
+import { useAuthStore } from '../../context/authStore';
 import { errMsg } from '../../utils/http';
 import { barColor, labelColor } from '../../utils/grading';
 import Avatar from '../../components/shared/Avatar';
@@ -17,6 +18,8 @@ const BANDS: Record<string, { label: string; color: string; cls: string }> = {
 const sel = 'rounded-xl border-2 border-plmun-green/15 focus:border-plmun-gold outline-none px-3 py-2 text-sm bg-white';
 
 const StudentsPage: React.FC = () => {
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'admin';
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [f, setF] = useState({ search: '', classroomId: '', performance: '', submission: '', sort: 'name' });
@@ -35,7 +38,7 @@ const StudentsPage: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-5">
-      <div><h1 className="text-2xl font-bold text-plmun-green">👩‍🎓 My Students</h1><p className="text-sm text-plmun-green/50">Students officially enrolled in the classes you teach.</p></div>
+      <div><h1 className="text-2xl font-bold text-plmun-green">👩‍🎓 {isAdmin ? 'Students' : 'My Students'}</h1><p className="text-sm text-plmun-green/50">{isAdmin ? 'All students enrolled in classes across the platform.' : 'Students officially enrolled in the classes you teach.'}</p></div>
 
       {data && (
         <div className="grid lg:grid-cols-3 gap-4">
@@ -61,7 +64,7 @@ const StudentsPage: React.FC = () => {
       </div>
 
       {loading && !data ? <div className="space-y-3 animate-pulse">{[1, 2, 3].map((i) => <div key={i} className="h-24 bg-white rounded-2xl" />)}</div> : !data?.students.length ? (
-        <div className="bg-white rounded-2xl border border-plmun-green/10 text-center py-16"><p className="text-4xl mb-2">🎓</p><p className="text-plmun-green/50 text-sm">{filtered ? 'No students match these filters.' : 'No students are enrolled in your classes yet. Share your class code to get started.'}</p></div>
+        <div className="bg-white rounded-2xl border border-plmun-green/10 text-center py-16"><p className="text-4xl mb-2">🎓</p><p className="text-plmun-green/50 text-sm">{filtered ? 'No students match these filters.' : (isAdmin ? 'No students are enrolled in any class yet.' : 'No students are enrolled in your classes yet. Share your class code to get started.')}</p></div>
       ) : (
         <div className={`grid gap-3 ${loading ? 'opacity-60' : ''}`}>
           {data.students.map((s: any) => {

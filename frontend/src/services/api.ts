@@ -194,6 +194,7 @@ export const notificationAPI = {
 export const adminAPI = {
   getUsers: (params?: any) => api.get('/admin/users', { params }),
   updateUserStatus: (userId: string, isActive: boolean) => api.patch(`/admin/users/${userId}/status`, { isActive }),
+  getTeachers: (params?: any) => api.get('/admin/teachers', { params }),
   getDashboard: () => api.get('/dashboard/admin'),
 };
 
