@@ -39,7 +39,7 @@ const GeneralSummary: React.FC<{ midterm: any; finals: any; formula: { midterm: 
 // ------------------------------------------------------------
 // Weights editor
 // ------------------------------------------------------------
-const WeightsEditor: React.FC<{ classroomId: string; config: any; onSaved: () => void }> = ({ classroomId, config, onSaved }) => {
+const WeightsEditor: React.FC<{ classroomId: string; config: any; onSaved: () => void; readOnly?: boolean }> = ({ classroomId, config, onSaved, readOnly = false }) => {
   const [w, setW] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   useEffect(() => { setW(Object.fromEntries(Object.entries({ attendance: config.attendance, quiz: config.quiz, participation: config.participation, exam: config.exam, midterm: config.midterm, finals: config.finals, passing: config.passing }).map(([k, v]) => [k, String(v)]))); }, [config]);
@@ -56,7 +56,7 @@ const WeightsEditor: React.FC<{ classroomId: string; config: any; onSaved: () =>
   };
   const f = (k: string, label: string) => (
     <label className="block text-sm"><span className="text-plmun-green/70">{label}</span>
-      <div className="flex items-center gap-1 mt-1"><input type="number" min={0} max={100} step="0.01" value={w[k] ?? ''} onChange={(e) => setW({ ...w, [k]: e.target.value })} className="w-full rounded-xl border-2 border-plmun-green/15 focus:border-plmun-gold outline-none px-3 py-2" /><span className="text-plmun-green/40">{k === 'passing' ? '' : '%'}</span></div></label>
+      <div className="flex items-center gap-1 mt-1"><input type="number" min={0} max={100} step="0.01" disabled={readOnly} value={w[k] ?? ''} onChange={(e) => setW({ ...w, [k]: e.target.value })} className="w-full rounded-xl border-2 border-plmun-green/15 focus:border-plmun-gold outline-none px-3 py-2" /><span className="text-plmun-green/40">{k === 'passing' ? '' : '%'}</span></div></label>
   );
   return (
     <div className="grid md:grid-cols-2 gap-4">
@@ -70,7 +70,9 @@ const WeightsEditor: React.FC<{ classroomId: string; config: any; onSaved: () =>
         {f('midterm', 'Midterm share of overall')}{f('finals', 'Finals share of overall')}
         <p className={`text-sm font-bold ${overallTotal === 100 ? 'text-emerald-600' : 'text-red-600'}`}>Total: {overallTotal}% {overallTotal === 100 ? '✓' : '(must equal 100%)'}</p>
         {f('passing', 'Passing grade')}
-        <button onClick={save} disabled={!ok || saving} className="w-full bg-plmun-green text-white font-semibold py-2 rounded-xl disabled:opacity-40">{saving ? 'Saving…' : 'Save weights'}</button>
+        {readOnly ? <p className="text-xs text-plmun-green/50">View only. The class teacher sets the grading weights.</p> : (
+          <button onClick={save} disabled={!ok || saving} className="w-full bg-plmun-green text-white font-semibold py-2 rounded-xl disabled:opacity-40">{saving ? 'Saving…' : 'Save weights'}</button>
+        )}
       </div>
     </div>
   );
@@ -79,7 +81,7 @@ const WeightsEditor: React.FC<{ classroomId: string; config: any; onSaved: () =>
 // ------------------------------------------------------------
 // Teacher: per-student editor
 // ------------------------------------------------------------
-const StudentEditor: React.FC<{ classroomId: string; studentId: string; onSaved: () => void }> = ({ classroomId, studentId, onSaved }) => {
+const StudentEditor: React.FC<{ classroomId: string; studentId: string; onSaved: () => void; readOnly?: boolean }> = ({ classroomId, studentId, onSaved, readOnly = false }) => {
   const [d, setD] = useState<any>(null);
   const [forms, setForms] = useState<{ midterm: ScoreForm; finals: ScoreForm }>({ midterm: emptyForm(), finals: emptyForm() });
   const [remarks, setRemarks] = useState({ midterm: '', finals: '' });
@@ -120,14 +122,14 @@ const StudentEditor: React.FC<{ classroomId: string; studentId: string; onSaved:
   return (
     <div className="space-y-4">
       <p className="text-xs text-plmun-green/50 bg-white rounded-xl border border-plmun-green/10 px-4 py-2">
-        Leave a field blank to use the score computed automatically from attendance, quiz/exam and participation records (shown as “auto”). Type a value to override it.
+        {readOnly ? 'View only. Scores marked “auto” are computed from attendance, quiz/exam and participation records; the class teacher can override them.' : 'Leave a field blank to use the score computed automatically from attendance, quiz/exam and participation records (shown as “auto”). Type a value to override it.'}
       </p>
       <div className="grid lg:grid-cols-2 gap-4">
         {(['midterm', 'finals'] as const).map((p) => (
           <div key={p} className="space-y-2">
-            <PeriodCard title={p === 'midterm' ? 'Midterm' : 'Finals'} weights={weights} form={forms[p]} auto={d.auto[p]} source={d.source[p]} editable passing={d.config.passing}
+            <PeriodCard title={p === 'midterm' ? 'Midterm' : 'Finals'} weights={weights} form={forms[p]} auto={d.auto[p]} source={d.source[p]} editable={!readOnly} passing={d.config.passing}
               dirty={dirty[p]} saving={saving === p} onChange={(k, v) => { setForms({ ...forms, [p]: { ...forms[p], [k]: v } }); setDirty({ ...dirty, [p]: true }); }} onSave={() => save(p)} />
-            <input value={remarks[p]} onChange={(e) => { setRemarks({ ...remarks, [p]: e.target.value }); setDirty({ ...dirty, [p]: true }); }} placeholder="Remarks (optional)" className="w-full text-sm rounded-xl border border-plmun-green/15 px-3 py-2 bg-white" />
+            <input value={remarks[p]} readOnly={readOnly} onChange={(e) => { setRemarks({ ...remarks, [p]: e.target.value }); setDirty({ ...dirty, [p]: true }); }} placeholder={readOnly ? 'No remarks' : 'Remarks (optional)'} className="w-full text-sm rounded-xl border border-plmun-green/15 px-3 py-2 bg-white" />
           </div>
         ))}
       </div>
@@ -183,6 +185,7 @@ const StudentView: React.FC<{ classroomId: string }> = ({ classroomId }) => {
 const GradeCalculatorPage: React.FC = () => {
   const { user } = useAuthStore();
   const isTeacher = user?.role === 'teacher' || user?.role === 'admin';
+  const readOnly = user?.role === 'admin'; // Dean: view-only
   const [params, setParams] = useSearchParams();
   const [classrooms, setClassrooms] = useState<any[]>([]);
   const [classroomId, setClassroomId] = useState(params.get('classroomId') || '');
@@ -212,14 +215,14 @@ const GradeCalculatorPage: React.FC = () => {
   const dist = useMemo(() => summary?.students || [], [summary]);
 
   if (loading) return <div className="animate-pulse h-40 bg-white rounded-2xl" />;
-  if (!classrooms.length) return <div className="bg-white rounded-2xl p-12 text-center border border-plmun-green/10 text-plmun-green/50">{isTeacher ? 'Create a classroom first.' : 'Join a classroom to see your grades.'}</div>;
+  if (!classrooms.length) return <div className="bg-white rounded-2xl p-12 text-center border border-plmun-green/10 text-plmun-green/50">{readOnly ? 'No teacher has created a classroom yet.' : isTeacher ? 'Create a classroom first.' : 'Join a classroom to see your grades.'}</div>;
 
   return (
     <div className="space-y-5 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-bold text-plmun-green">🧮 Grade Calculator</h1><p className="text-sm text-plmun-green/50">Attendance 10% · Quiz 30% · Participation 20% · Exam 40% by default — computed separately for Midterm and Finals.</p></div>
         <select value={classroomId} onChange={(e) => pick(e.target.value)} className="rounded-xl border-2 border-plmun-green/15 px-3 py-2 bg-white text-sm font-medium">
-          {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}{readOnly && c.teacher_first_name ? ` — ${c.teacher_first_name} ${c.teacher_last_name}` : ''}</option>)}
         </select>
       </div>
 
@@ -237,7 +240,7 @@ const GradeCalculatorPage: React.FC = () => {
                 <option value="">Select a student…</option>
                 {dist.map((s: any) => <option key={s.studentId} value={s.studentId}>{s.name}</option>)}
               </select>
-              {studentId ? <StudentEditor classroomId={classroomId} studentId={studentId} onSaved={loadSummary} /> : <p className="text-sm text-plmun-green/40 bg-white rounded-2xl p-10 text-center border border-plmun-green/10">Choose a student to enter or edit their grades.</p>}
+              {studentId ? <StudentEditor classroomId={classroomId} studentId={studentId} onSaved={loadSummary} readOnly={readOnly} /> : <p className="text-sm text-plmun-green/40 bg-white rounded-2xl p-10 text-center border border-plmun-green/10">{readOnly ? 'Choose a student to view their grades.' : 'Choose a student to enter or edit their grades.'}</p>}
             </div>
           )}
 
@@ -268,7 +271,7 @@ const GradeCalculatorPage: React.FC = () => {
             </div>
           ) : <div className="animate-pulse h-40 bg-white rounded-2xl" />)}
 
-          {tab === 'weights' && (cfg ? <WeightsEditor classroomId={classroomId} config={cfg} onSaved={loadSummary} /> : <div className="animate-pulse h-40 bg-white rounded-2xl" />)}
+          {tab === 'weights' && (cfg ? <WeightsEditor classroomId={classroomId} config={cfg} onSaved={loadSummary} readOnly={readOnly} /> : <div className="animate-pulse h-40 bg-white rounded-2xl" />)}
         </>
       )}
     </div>

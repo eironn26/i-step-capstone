@@ -1,7 +1,17 @@
 const express = require('express');
 const router = express.Router();
 
-const { authenticate, authorize, requireClassroomAccess } = require('../middleware/auth');
+const { authenticate: baseAuthenticate, authorize, requireClassroomAccess } = require('../middleware/auth');
+const { deanReadOnly } = require('../middleware/deanReadOnly');
+const { auditAcademic } = require('../middleware/auditAcademic');
+
+// Every protected route authenticates, then the Dean read-only guard runs (blocks all Dean writes
+// except own profile / password / notifications / academic terms), then teacher academic writes are audited.
+const authenticate = (req, res, next) =>
+  baseAuthenticate(req, res, (err) => {
+    if (err) return next(err);
+    deanReadOnly(req, res, (err2) => (err2 ? next(err2) : auditAcademic(req, res, next)));
+  });
 
 const auth = require('../controllers/authController');
 const classroom = require('../controllers/classroomController');
@@ -9,6 +19,8 @@ const quiz = require('../controllers/quizController');
 const gamification = require('../controllers/gamificationController');
 const dashboard = require('../controllers/dashboardController');
 const developer = require('../controllers/developerController');
+const adminCtl = require('../controllers/adminController');
+const dean = require('../controllers/deanController');
 const comments = require('../controllers/commentController');
 const activity = require('../controllers/activityController');
 const assessment = require('../controllers/assessmentController');
@@ -32,7 +44,7 @@ router.post('/auth/change-password', authenticate, auth.changePassword);
 // CLASSROOM ROUTES
 // ============================================================
 router.get('/classrooms', authenticate, classroom.getClassrooms);
-router.post('/classrooms', authenticate, authorize('teacher', 'admin'), classroom.createClassroom);
+router.post('/classrooms', authenticate, authorize('teacher'), classroom.createClassroom);
 router.post('/classrooms/join', authenticate, authorize('student'), classroom.joinClassroom);
 
 router.get('/classrooms/:classroomId', authenticate, requireClassroomAccess, classroom.getClassroom);
@@ -46,7 +58,7 @@ router.get('/classrooms/:classroomId/analytics', authenticate, authorize('teache
 // QUIZ ROUTES
 // ============================================================
 router.get('/quizzes', authenticate, quiz.getMyQuizzes);
-router.post('/quizzes', authenticate, authorize('teacher', 'admin'), quiz.createQuiz);
+router.post('/quizzes', authenticate, authorize('teacher'), quiz.createQuiz);
 
 // ⚠️ IMPORTANT: static sub-routes MUST come before /:quizId param routes
 router.post('/quizzes/join', authenticate, quiz.joinQuizSession);
@@ -54,10 +66,10 @@ router.post('/quizzes/sessions/:sessionId/answer', authenticate, quiz.submitAnsw
 router.get('/quizzes/sessions/:sessionId/leaderboard', authenticate, quiz.getLeaderboard);
 
 router.get('/quizzes/:quizId', authenticate, quiz.getQuiz);
-router.put('/quizzes/:quizId', authenticate, authorize('teacher', 'admin'), quiz.updateQuiz);
-router.post('/quizzes/:quizId/questions', authenticate, authorize('teacher', 'admin'), quiz.addQuestion);
-router.delete('/quizzes/:quizId/questions', authenticate, authorize('teacher', 'admin'), quiz.deleteQuestions);
-router.post('/quizzes/:quizId/launch', authenticate, authorize('teacher', 'admin'), quiz.launchQuiz);
+router.put('/quizzes/:quizId', authenticate, authorize('teacher'), quiz.updateQuiz);
+router.post('/quizzes/:quizId/questions', authenticate, authorize('teacher'), quiz.addQuestion);
+router.delete('/quizzes/:quizId/questions', authenticate, authorize('teacher'), quiz.deleteQuestions);
+router.post('/quizzes/:quizId/launch', authenticate, authorize('teacher'), quiz.launchQuiz);
 
 // ============================================================
 // STREAM COMMENTS (announcements + discussions)
@@ -72,24 +84,24 @@ router.delete(`${post}/:commentId`, authenticate, comments.deleteComment);
 // ACTIVITIES, ATTENDANCE, PARTICIPATION, MATERIALS
 // ============================================================
 router.get('/classrooms/:classroomId/assignments', authenticate, activity.listAssignments);
-router.post('/classrooms/:classroomId/assignments', authenticate, authorize('teacher', 'admin'), activity.createAssignment);
-router.delete('/assignments/:assignmentId', authenticate, authorize('teacher', 'admin'), activity.deleteAssignment);
+router.post('/classrooms/:classroomId/assignments', authenticate, authorize('teacher'), activity.createAssignment);
+router.delete('/assignments/:assignmentId', authenticate, authorize('teacher'), activity.deleteAssignment);
 router.post('/assignments/:assignmentId/submit', authenticate, authorize('student'), activity.submitAssignment);
 router.get('/assignments/:assignmentId/submissions', authenticate, authorize('teacher', 'admin'), activity.listSubmissions);
-router.put('/submissions/:submissionId/grade', authenticate, authorize('teacher', 'admin'), activity.gradeSubmission);
+router.put('/submissions/:submissionId/grade', authenticate, authorize('teacher'), activity.gradeSubmission);
 
 router.get('/classrooms/:classroomId/attendance', authenticate, activity.getAttendance);
-router.post('/classrooms/:classroomId/attendance', authenticate, authorize('teacher', 'admin'), activity.createAttendance);
-router.put('/classrooms/:classroomId/attendance/:sessionId', authenticate, authorize('teacher', 'admin'), activity.updateAttendance);
-router.delete('/classrooms/:classroomId/attendance/:sessionId', authenticate, authorize('teacher', 'admin'), activity.deleteAttendance);
+router.post('/classrooms/:classroomId/attendance', authenticate, authorize('teacher'), activity.createAttendance);
+router.put('/classrooms/:classroomId/attendance/:sessionId', authenticate, authorize('teacher'), activity.updateAttendance);
+router.delete('/classrooms/:classroomId/attendance/:sessionId', authenticate, authorize('teacher'), activity.deleteAttendance);
 
 router.get('/classrooms/:classroomId/participation', authenticate, activity.getParticipation);
-router.post('/classrooms/:classroomId/participation', authenticate, authorize('teacher', 'admin'), activity.addParticipation);
-router.delete('/classrooms/:classroomId/participation/:recordId', authenticate, authorize('teacher', 'admin'), activity.deleteParticipation);
+router.post('/classrooms/:classroomId/participation', authenticate, authorize('teacher'), activity.addParticipation);
+router.delete('/classrooms/:classroomId/participation/:recordId', authenticate, authorize('teacher'), activity.deleteParticipation);
 
 router.get('/classrooms/:classroomId/materials/progress', authenticate, authorize('student'), activity.myMaterialProgress);
-router.post('/classrooms/:classroomId/materials', authenticate, authorize('teacher', 'admin'), activity.createMaterial);
-router.delete('/classrooms/:classroomId/materials/:materialId', authenticate, authorize('teacher', 'admin'), activity.deleteMaterial);
+router.post('/classrooms/:classroomId/materials', authenticate, authorize('teacher'), activity.createMaterial);
+router.delete('/classrooms/:classroomId/materials/:materialId', authenticate, authorize('teacher'), activity.deleteMaterial);
 
 // ============================================================
 // SELF-PACED QUIZZES & EXAMS (answers + explanations after submit)
@@ -100,29 +112,29 @@ router.post('/assessments/attempts/:attemptId/submit', authenticate, authorize('
 router.post('/assessments/attempts/:attemptId/paste-attempt', authenticate, authorize('student'), assessment.logPasteAttempt);
 router.get('/assessments/attempts/:attemptId/result', authenticate, assessment.getResult);
 router.get('/assessments/attempts/:attemptId/review', authenticate, authorize('teacher', 'admin'), assessment.listAttemptResponses);
-router.put('/assessments/responses/:responseId/grade', authenticate, authorize('teacher', 'admin'), assessment.gradeResponse);
+router.put('/assessments/responses/:responseId/grade', authenticate, authorize('teacher'), assessment.gradeResponse);
 router.post('/assessments/:quizId/start', authenticate, authorize('student'), assessment.startAttempt);
 router.get('/assessments/:quizId/attempts', authenticate, authorize('teacher', 'admin'), assessment.listAttempts);
-router.post('/assessments/:quizId/release-answers', authenticate, authorize('teacher', 'admin'), assessment.releaseAnswers);
+router.post('/assessments/:quizId/release-answers', authenticate, authorize('teacher'), assessment.releaseAnswers);
 
 // ============================================================
 // GRADE CALCULATOR
 // ============================================================
 router.get('/grades/me', authenticate, authorize('student'), grades.myGrades);
 router.get('/grades/config/:classroomId', authenticate, grades.getConfig);
-router.put('/grades/config/:classroomId', authenticate, authorize('teacher', 'admin'), grades.putConfig);
+router.put('/grades/config/:classroomId', authenticate, authorize('teacher'), grades.putConfig);
 router.get('/grades/classroom/:classroomId', authenticate, authorize('teacher', 'admin'), grades.classroomGrades);
 router.get('/grades/classroom/:classroomId/students/:studentId', authenticate, authorize('teacher', 'admin'), grades.studentGrade);
-router.put('/grades/classroom/:classroomId/students/:studentId', authenticate, authorize('teacher', 'admin'), grades.saveStudentGrade);
+router.put('/grades/classroom/:classroomId/students/:studentId', authenticate, authorize('teacher'), grades.saveStudentGrade);
 
 // ============================================================
 // STUDENT ANALYTICS, PROGRESS REPORTS, RECOMMENDATIONS
 // ============================================================
 router.get('/teacher/students', authenticate, authorize('teacher', 'admin'), students.listStudents);
 router.get('/teacher/students/:studentId/report', authenticate, authorize('teacher', 'admin'), students.studentReportForTeacher);
-router.post('/teacher/students/:studentId/recommendations', authenticate, authorize('teacher', 'admin'), students.createRecommendation);
-router.delete('/recommendations/:id', authenticate, authorize('teacher', 'admin'), students.deleteRecommendation);
-router.patch('/recommendations/:id', authenticate, authorize('teacher', 'admin', 'student'), students.updateRecommendation);
+router.post('/teacher/students/:studentId/recommendations', authenticate, authorize('teacher'), students.createRecommendation);
+router.delete('/recommendations/:id', authenticate, authorize('teacher'), students.deleteRecommendation);
+router.patch('/recommendations/:id', authenticate, authorize('teacher', 'student'), students.updateRecommendation);
 
 router.get('/students/me/report', authenticate, authorize('student'), students.myReport);
 router.get('/students/me/recommendations', authenticate, authorize('student'), students.myRecommendations);
@@ -145,74 +157,9 @@ router.get('/dashboard/admin', authenticate, authorize('admin'), dashboard.getAd
 // ============================================================
 // ADMIN ROUTES
 // ============================================================
-router.get('/admin/users', authenticate, authorize('admin'), async (req, res) => {
-  const { query } = require('../config/database');
-  const { page = 1, limit = 20, role, search } = req.query;
-  const offset = (page - 1) * limit;
-
-  // Developer accounts are hidden from admins
-  let whereClause = "WHERE role::text <> 'developer'";
-  const params = [];
-  let paramIdx = 1;
-
-  if (role) {
-    whereClause += ` AND role = $${paramIdx++}`;
-    params.push(role);
-  }
-
-  if (search) {
-    whereClause += ` AND (email ILIKE $${paramIdx} OR username ILIKE $${paramIdx} OR first_name ILIKE $${paramIdx})`;
-    params.push(`%${search}%`);
-    paramIdx++;
-  }
-
-  const result = await query(
-    `SELECT id, email, first_name, last_name, username, role, is_active, created_at, last_login
-     FROM users
-     ${whereClause}
-     ORDER BY created_at DESC
-     LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
-    [...params, limit, offset]
-  );
-
-  const count = await query(
-    `SELECT COUNT(*) FROM users ${whereClause}`,
-    params
-  );
-
-  res.json({
-    success: true,
-    data: result.rows,
-    total: parseInt(count.rows[0].count)
-  });
-});
-
-// Admins manage teachers/students only: developer accounts are hidden and protected.
-router.patch('/admin/users/:userId/status', authenticate, authorize('admin'), asyncHandler(async (req, res) => {
-  const { query } = require('../config/database');
-  const isActive = !!req.body.isActive;
-
-  const found = await query('SELECT id, email, role FROM users WHERE id = $1', [req.params.userId]);
-  if (!found.rows.length) throw createError('User not found', 404);
-  const target = found.rows[0];
-  if (target.role === 'developer') throw createError('User not found', 404);
-  if (target.id === req.user.id) throw createError('You cannot change the status of your own account', 400);
-
-  await query('UPDATE users SET is_active = $1 WHERE id = $2', [isActive, target.id]);
-
-  // Audit trail (visible to developers). A logging failure never blocks the action itself.
-  try {
-    await query(
-      `INSERT INTO developer_audit_logs (actor_id, actor_email, actor_role, action, target_id, target_email, details)
-       VALUES ($1, $2, 'admin', 'set_status', $3, $4, $5)`,
-      [req.user.id, req.user.email || null, target.id, target.email, JSON.stringify({ isActive })]
-    );
-  } catch (e) {
-    console.error('Admin audit log failed:', e.message);
-  }
-
-  res.json({ success: true, message: 'User status updated' });
-}));
+// Dean: read-only user directory. Deactivate / reactivate / delete / role change / password reset
+// are Developer-only (see /dev/* routes below).
+router.get('/admin/users', authenticate, authorize('admin'), adminCtl.listUsers);
 
 // Read-only overview of every teacher (admin = dean view)
 router.get('/admin/teachers', authenticate, authorize('admin'), asyncHandler(async (req, res) => {
@@ -249,6 +196,19 @@ router.get('/admin/teachers', authenticate, authorize('admin'), asyncHandler(asy
 
   res.json({ success: true, data: result.rows, total: result.rows.length });
 }));
+
+// ============================================================
+// DEAN: school-wide academic monitoring (read-only) + academic terms
+// ============================================================
+router.get('/dean/overview', authenticate, authorize('admin'), dean.overview);
+router.get('/dean/monitoring', authenticate, authorize('admin'), dean.monitoring);
+router.get('/dean/attention', authenticate, authorize('admin'), dean.attention);
+router.get('/dean/reports/:type', authenticate, authorize('admin'), dean.report);
+router.get('/dean/activity', authenticate, authorize('admin'), dean.activity);
+router.get('/dean/terms', authenticate, authorize('admin'), dean.listTerms);
+router.post('/dean/terms', authenticate, authorize('admin'), dean.createTerm);
+router.patch('/dean/terms/:id', authenticate, authorize('admin'), dean.updateTerm);
+router.delete('/dean/terms/:id', authenticate, authorize('admin'), dean.deleteTerm);
 
 // ============================================================
 // DEVELOPER ROUTES (role: developer only)
@@ -288,4 +248,4 @@ router.put('/notifications/read-all', authenticate, async (req, res) => {
 });
 
 // ============================================================
-module.exports = router;
+module.exports = router;

@@ -13,6 +13,7 @@ const ACTION_LABEL: Record<string, string> = {
 const ROLE_BADGE: Record<string, string> = {
   developer: 'bg-purple-100 text-purple-700',
   admin: 'bg-red-100 text-red-700',
+  teacher: 'bg-blue-100 text-blue-700',
 };
 
 const describe = (l: any): string => {
@@ -20,24 +21,25 @@ const describe = (l: any): string => {
   if (l.action === 'set_status') return d.isActive ? 'Activated' : 'Deactivated';
   if (l.action === 'set_role') return `${d.from} → ${d.to}`;
   if (l.action === 'delete_user') return d.permanent ? 'Permanent delete' : 'Deactivated';
-  return '';
+  return d.label || '';
 };
 
 const DeveloperAuditPage: React.FC = () => {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [who, setWho] = useState<'all' | 'developer' | 'admin'>('all');
+  const [who, setWho] = useState<'all' | 'developer' | 'admin' | 'teacher'>('all');
 
   useEffect(() => {
+    setLoading(true);
     developerAPI
-      .getAuditLogs()
+      .getAuditLogs(who === 'teacher' ? { role: 'teacher' } : undefined)
       .then(res => setLogs(res.data.data))
       .catch(e => toast.error(e?.response?.data?.message || 'Failed to load audit logs', { id: 'load-audit' }))
       .finally(() => setLoading(false));
-  }, []);
+  }, [who === 'teacher']);
 
   const shown = who === 'all' ? logs : logs.filter(l => (l.actor_role || 'developer') === who);
-  const chip = (v: 'all' | 'developer' | 'admin', label: string) => (
+  const chip = (v: 'all' | 'developer' | 'admin' | 'teacher', label: string) => (
     <button
       key={v}
       onClick={() => setWho(v)}
@@ -51,13 +53,14 @@ const DeveloperAuditPage: React.FC = () => {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold text-gray-900">Audit Logs</h1>
-        <p className="text-gray-500 text-sm mt-0.5">Latest 100 actions by developers and admins</p>
+        <p className="text-gray-500 text-sm mt-0.5">Latest 100 actions by developers and deans (teacher academic actions under “Teachers”)</p>
       </div>
 
       <div className="flex gap-2">
         {chip('all', 'All')}
         {chip('developer', 'Developers')}
-        {chip('admin', 'Admins')}
+        {chip('admin', 'Deans')}
+        {chip('teacher', 'Teachers')}
       </div>
 
       <div className="bg-white rounded-2xl shadow-card overflow-hidden">
@@ -82,9 +85,9 @@ const DeveloperAuditPage: React.FC = () => {
                     <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{format(new Date(l.created_at), 'MMM d, yyyy h:mm a')}</td>
                     <td className="px-4 py-3 text-gray-700">{l.actor_email || '—'}</td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ROLE_BADGE[role] || 'bg-gray-100 text-gray-600'}`}>{role}</span>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ROLE_BADGE[role] || 'bg-gray-100 text-gray-600'}`}>{role === 'admin' ? 'dean' : role}</span>
                     </td>
-                    <td className="px-4 py-3 font-medium text-gray-900">{ACTION_LABEL[l.action] || l.action}</td>
+                    <td className="px-4 py-3 font-medium text-gray-900">{ACTION_LABEL[l.action] || l.details?.label || l.action}</td>
                     <td className="px-4 py-3 text-gray-700">{l.target_email || '—'}</td>
                     <td className="px-4 py-3 text-xs text-gray-500">{describe(l)}</td>
                   </tr>

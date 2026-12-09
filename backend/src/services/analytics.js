@@ -198,6 +198,7 @@ const analyzeClassroom = (data, studentId, classroomId, now = new Date()) => {
   return {
     classroomId, name: cls ? cls.name : '', subject: cls ? cls.subject : null, color: cls ? cls.color_theme : null,
     teacherName: cls ? `${cls.teacher_first_name} ${cls.teacher_last_name}` : '',
+    teacherId: cls ? cls.teacher_id : null,
     config, assignments, activities, quizzes, exams, results, attendance, participation,
     auto, saved, effective, source, grades, overall, performance,
     performanceLabel: performanceLabel(performance),
@@ -421,7 +422,7 @@ const buildStudentSummary = (data, studentId, classroomIds, now = new Date()) =>
   const u = data.users.find((x) => x.id === studentId) || {};
   return {
     id: studentId, firstName: u.first_name, lastName: u.last_name, name: fullName(u), email: u.email, username: u.username, avatarUrl: u.avatar_url,
-    classrooms: a.classStats.map((c) => ({ id: c.classroomId, name: c.name, subject: c.subject, performance: c.performance })),
+    classrooms: a.classStats.map((c) => ({ id: c.classroomId, name: c.name, subject: c.subject, performance: c.performance, teacherId: c.teacherId, teacherName: c.teacherName })),
     performance: a.performance, band: a.band, label: performanceLabel(a.performance),
     attendancePercent: a.attendancePercent, counts: a.counts,
     weakTopicCount: a.topics.filter((t) => t.isWeak).length,

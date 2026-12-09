@@ -27,8 +27,29 @@ const listStudents = asyncHandler(async (req, res) => {
     scope = [req.query.classroomId];
   }
   const classrooms = mine.length
-    ? (await query('SELECT id, name, subject, color_theme FROM classrooms WHERE id = ANY($1::uuid[]) ORDER BY name', [mine])).rows : [];
-  if (!scope.length) return res.json({ success: true, data: { students: [], classrooms, stats: { total: 0, excelling: 0, on_track: 0, needs_support: 0, no_data: 0 } } });
+    ? (await query(
+      `SELECT c.id, c.name, c.subject, c.color_theme, c.teacher_id,
+              u.first_name AS teacher_first_name, u.last_name AS teacher_last_name
+         FROM classrooms c JOIN users u ON u.id = c.teacher_id
+        WHERE c.id = ANY($1::uuid[]) ORDER BY c.name`, [mine])).rows : [];
+
+  // Dean only: narrow by teacher and/or subject, and list the teachers for the filter dropdown
+  let teachers = [];
+  if (req.user.role === 'admin') {
+    const seen = new Map();
+    classrooms.forEach((c) => { if (!seen.has(c.teacher_id)) seen.set(c.teacher_id, { id: c.teacher_id, name: `${c.teacher_first_name} ${c.teacher_last_name}`.trim() }); });
+    teachers = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+    if (req.query.teacherId) {
+      const ok = new Set(classrooms.filter((c) => c.teacher_id === req.query.teacherId).map((c) => c.id));
+      scope = scope.filter((id) => ok.has(id));
+    }
+    if (req.query.subject) {
+      const sub = String(req.query.subject).trim().toLowerCase();
+      const ok = new Set(classrooms.filter((c) => String(c.subject || '').trim().toLowerCase() === sub).map((c) => c.id));
+      scope = scope.filter((id) => ok.has(id));
+    }
+  }
+  if (!scope.length) return res.json({ success: true, data: { students: [], classrooms, teachers, stats: { total: 0, excelling: 0, on_track: 0, needs_support: 0, no_data: 0 } } });
 
   const mem = await query('SELECT DISTINCT user_id FROM classroom_members WHERE is_active = true AND classroom_id = ANY($1::uuid[])', [scope]);
   const ids = mem.rows.map((r) => r.user_id);
@@ -62,7 +83,7 @@ const listStudents = asyncHandler(async (req, res) => {
   };
   students.sort(sorters[sort] || sorters.name);
 
-  res.json({ success: true, data: { students, classrooms, stats } });
+  res.json({ success: true, data: { students, classrooms, teachers, stats } });
 });
 
 // ============================================================

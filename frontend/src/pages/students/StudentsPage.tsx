@@ -22,7 +22,7 @@ const StudentsPage: React.FC = () => {
   const isAdmin = user?.role === 'admin';
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [f, setF] = useState({ search: '', classroomId: '', performance: '', submission: '', sort: 'name' });
+  const [f, setF] = useState({ search: '', classroomId: '', teacherId: '', subject: '', performance: '', submission: '', sort: 'name' });
   const [q, setQ] = useState('');
 
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, search: q })), 300); return () => clearTimeout(t); }, [q]);
@@ -33,12 +33,13 @@ const StudentsPage: React.FC = () => {
   }, [f]);
 
   const chart = data ? Object.entries(BANDS).map(([k, b]) => ({ name: b.label, value: data.stats[k] || 0, color: b.color })) : [];
-  const reset = () => { setQ(''); setF({ search: '', classroomId: '', performance: '', submission: '', sort: 'name' }); };
-  const filtered = !!(f.search || f.classroomId || f.performance || f.submission);
+  const reset = () => { setQ(''); setF({ search: '', classroomId: '', teacherId: '', subject: '', performance: '', submission: '', sort: 'name' }); };
+  const subjects: string[] = data ? Array.from(new Set<string>((data.classrooms as any[]).map((c) => c.subject).filter(Boolean))).sort() : [];
+  const filtered = !!(f.search || f.classroomId || f.teacherId || f.subject || f.performance || f.submission);
 
   return (
     <div className="max-w-6xl mx-auto space-y-5">
-      <div><h1 className="text-2xl font-bold text-plmun-green">👩‍🎓 {isAdmin ? 'Students' : 'My Students'}</h1><p className="text-sm text-plmun-green/50">{isAdmin ? 'All students enrolled in classes across the platform.' : 'Students officially enrolled in the classes you teach.'}</p></div>
+      <div><h1 className="text-2xl font-bold text-plmun-green">👩‍🎓 {isAdmin ? 'Students' : 'My Students'}</h1><p className="text-sm text-plmun-green/50">{isAdmin ? 'All students enrolled in classes across the school, with their teachers and subjects (view only).' : 'Students officially enrolled in the classes you teach.'}</p></div>
 
       {data && (
         <div className="grid lg:grid-cols-3 gap-4">
@@ -56,6 +57,8 @@ const StudentsPage: React.FC = () => {
 
       <div className="bg-white rounded-2xl border border-plmun-green/10 p-4 flex flex-wrap gap-2 items-center">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Search student name…" className={`${sel} flex-1 min-w-[180px]`} aria-label="Search students" />
+        {isAdmin && <select className={sel} value={f.teacherId} onChange={(e) => setF({ ...f, teacherId: e.target.value, classroomId: '' })}><option value="">All teachers</option>{data?.teachers?.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
+        {isAdmin && <select className={sel} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value, classroomId: '' })}><option value="">All subject areas</option>{subjects.map((x) => <option key={x} value={x}>{x}</option>)}</select>}
         <select className={sel} value={f.classroomId} onChange={(e) => setF({ ...f, classroomId: e.target.value })}><option value="">All subjects</option>{data?.classrooms.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <select className={sel} value={f.performance} onChange={(e) => setF({ ...f, performance: e.target.value })}><option value="">All performance</option>{Object.entries(BANDS).map(([k, b]) => <option key={k} value={k}>{b.label}</option>)}</select>
         <select className={sel} value={f.submission} onChange={(e) => setF({ ...f, submission: e.target.value })}><option value="">Any submission status</option><option value="late">Has late submissions</option><option value="missing">Has missing work</option><option value="pending">Has pending work</option><option value="clean">All up to date</option></select>
@@ -75,7 +78,8 @@ const StudentsPage: React.FC = () => {
                   <Avatar first={s.firstName} last={s.lastName} url={s.avatarUrl} size={44} />
                   <div className="flex-1 min-w-[180px]">
                     <p className="font-bold text-plmun-green">{s.name}</p>
-                    <p className="text-xs text-plmun-green/40">{s.classrooms.map((x: any) => x.name).join(' · ')}</p>
+                    <p className="text-xs text-plmun-green/40">{s.classrooms.map((x: any) => `${x.name}${isAdmin && x.subject ? ` (${x.subject})` : ''}`).join(' · ')}</p>
+                    {isAdmin && <p className="text-xs text-plmun-green/50">👩‍🏫 {Array.from(new Set<string>(s.classrooms.map((x: any) => x.teacherName).filter(Boolean))).join(', ') || '—'}</p>}
                     <div className="mt-1.5 max-w-xs"><ProgressBar value={s.performance} showLabel /></div>
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-[11px]">

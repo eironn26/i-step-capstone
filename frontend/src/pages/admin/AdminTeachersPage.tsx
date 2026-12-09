@@ -32,7 +32,7 @@ const AdminTeachersPage: React.FC = () => {
     <div className="max-w-6xl mx-auto space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-plmun-green">👨‍🏫 Teachers</h1>
-        <p className="text-sm text-plmun-green/50">Overview of every teacher, their classes and activity. To activate or deactivate an account, go to Users.</p>
+        <p className="text-sm text-plmun-green/50">Overview of every teacher, their classes and activity. Account actions such as deactivating or deleting are handled by the developers.</p>
       </div>
 
       <div className="grid grid-cols-3 gap-3">

@@ -22,6 +22,8 @@ const ClassroomDetailPage: React.FC = () => {
   const [tab, setTab] = useState<Tab>('stream');
 
   const isTeacher = user?.role === 'teacher' || user?.role === 'admin';
+  // Dean (admin) views any teacher's classroom in read-only mode
+  const readOnly = user?.role === 'admin';
 
   useEffect(() => {
     setLoading(true);
@@ -80,7 +82,7 @@ const ClassroomDetailPage: React.FC = () => {
             </div>
             <div className="flex flex-col items-end gap-2">
             <Link to={`/grades?classroomId=${classroom.id}`} className="bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-xl px-3 py-1.5 text-xs font-semibold">🧮 Grades</Link>
-            {isTeacher && (
+            {isTeacher && !readOnly && (
               <div className="bg-white/20 backdrop-blur-sm rounded-xl px-3 py-2 text-center">
                 <p className="text-xs text-white/70 mb-0.5">Invite Code</p>
                 <p className="font-mono font-bold text-lg tracking-widest">{classroom.invite_code}</p>
@@ -90,6 +92,12 @@ const ClassroomDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {readOnly && (
+        <div className="rounded-xl border border-plmun-gold/30 bg-plmun-gold/10 px-4 py-2 text-sm text-plmun-green">
+          👁️ Read-only view. As Dean you can monitor this class, but only the teacher can post, grade or change records.
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl w-full overflow-x-auto">
@@ -106,7 +114,7 @@ const ClassroomDetailPage: React.FC = () => {
       </div>
 
       {tab === 'stream' && (
-        <StreamTab classroom={classroom} announcements={announcements} setAnnouncements={setAnnouncements} isTeacher={isTeacher} />
+        <StreamTab classroom={classroom} announcements={announcements} setAnnouncements={setAnnouncements} isTeacher={isTeacher} readOnly={readOnly} />
       )}
 
       {/* Members Tab */}
@@ -136,10 +144,10 @@ const ClassroomDetailPage: React.FC = () => {
         </div>
       )}
 
-      {tab === 'materials' && <MaterialsTab classroomId={classroom.id} isTeacher={isTeacher} />}
-      {tab === 'activities' && <ActivitiesTab classroomId={classroom.id} isTeacher={isTeacher} />}
-      {tab === 'quizzes' && <QuizzesTab classroomId={classroom.id} isTeacher={isTeacher} />}
-      {tab === 'records' && <RecordsTab classroomId={classroom.id} isTeacher={isTeacher} members={members} />}
+      {tab === 'materials' && <MaterialsTab classroomId={classroom.id} isTeacher={isTeacher} readOnly={readOnly} />}
+      {tab === 'activities' && <ActivitiesTab classroomId={classroom.id} isTeacher={isTeacher} readOnly={readOnly} />}
+      {tab === 'quizzes' && <QuizzesTab classroomId={classroom.id} isTeacher={isTeacher} readOnly={readOnly} />}
+      {tab === 'records' && <RecordsTab classroomId={classroom.id} isTeacher={isTeacher} members={members} readOnly={readOnly} />}
     </div>
   );
 };

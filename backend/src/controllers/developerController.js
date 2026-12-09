@@ -55,11 +55,11 @@ const resetPassword = asyncHandler(async (req, res) => {
   const tempPassword = crypto.randomBytes(9).toString('base64url'); // 12 chars
   const hash = await bcrypt.hash(tempPassword, 12);
   await query(
-    `UPDATE users SET password_hash = $1, must_change_password = TRUE, password_reset_token = NULL, password_reset_expires = NULL WHERE id = $2`,
+    `UPDATE users SET password_hash = $1, password_reset_token = NULL, password_reset_expires = NULL WHERE id = $2`,
     [hash, target.id]
   );
   await audit(req, 'reset_password', target);
-  res.json({ success: true, data: { tempPassword }, message: 'Password reset. Share the temporary password securely. The user must set a new password at next login.' });
+  res.json({ success: true, data: { tempPassword }, message: 'Password reset. Share the temporary password securely.' });
 });
 
 /** PATCH /api/dev/users/:userId/status  { isActive } */
@@ -102,7 +102,12 @@ const deleteUser = asyncHandler(async (req, res) => {
 
 /** GET /api/dev/audit-logs */
 const getAuditLogs = asyncHandler(async (req, res) => {
-  const r = await query('SELECT * FROM developer_audit_logs ORDER BY created_at DESC LIMIT 100');
+  // Default view: developer + dean actions. Teacher academic actions are high volume, so they are
+  // shown only when requested with ?role=teacher.
+  const role = ['developer', 'admin', 'teacher'].includes(req.query.role) ? req.query.role : null;
+  const r = role
+    ? await query('SELECT * FROM developer_audit_logs WHERE actor_role = $1 ORDER BY created_at DESC LIMIT 100', [role])
+    : await query("SELECT * FROM developer_audit_logs WHERE actor_role <> 'teacher' ORDER BY created_at DESC LIMIT 100");
   res.json({ success: true, data: r.rows });
 });
 

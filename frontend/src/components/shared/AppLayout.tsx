@@ -63,16 +63,20 @@ const AppLayout: React.FC = () => {
 
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: icons.dashboard, roles: ['all'] },
-    { to: '/classrooms', label: 'Classrooms', icon: icons.classroom, roles: ['all'] },
-    { to: '/quizzes', label: 'Quizzes', icon: icons.quiz, roles: ['all'] },
+    { to: '/classrooms', label: 'Classrooms', icon: icons.classroom, roles: ['teacher', 'student'] },
+    { to: '/quizzes', label: 'Quizzes', icon: icons.quiz, roles: ['teacher', 'student'] },
     { to: '/admin/teachers', label: 'Teachers', icon: icons.users, roles: ['admin'] },
     { to: '/students', label: user?.role === 'admin' ? 'Students' : 'My Students', icon: icons.users, roles: ['teacher', 'admin'] },
     { to: '/grades', label: 'Grades', icon: icons.trophy, roles: ['student', 'teacher', 'admin'] },
+    { to: '/admin/monitoring', label: 'Academic Monitoring', icon: icons.quiz, roles: ['admin'] },
     { to: '/my-progress', label: 'My Progress', icon: icons.badge, roles: ['student'] },
     { to: '/leaderboard', label: 'Leaderboard', icon: icons.trophy, roles: ['all'] },
     { to: '/badges', label: 'My Badges', icon: icons.badge, roles: ['student'] },
     { to: '/admin/users', label: 'Users', icon: icons.users, roles: ['admin'] },
   ].filter(item => item.roles.includes('all') || (user && item.roles.includes(user.role)));
+
+  // Database role "admin" is shown as "Dean" everywhere in the UI
+  const roleLabels: Record<string, string> = { admin: 'Dean', teacher: 'Teacher', student: 'Student', developer: 'Developer' };
 
   const roleColors: Record<string, string> = {
     admin: 'bg-red-500/20 text-red-300',
@@ -134,7 +138,7 @@ const AppLayout: React.FC = () => {
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-white truncate">{user?.firstName} {user?.lastName}</p>
             <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${roleColors[user?.role || 'student']}`}>
-              {user?.role}
+              {roleLabels[user?.role || 'student'] || user?.role}
             </span>
           </div>
         </NavLink>

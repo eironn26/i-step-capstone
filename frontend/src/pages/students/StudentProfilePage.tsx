@@ -6,6 +6,7 @@ import { errMsg } from '../../utils/http';
 import ProgressReportView from '../../components/reports/ProgressReportView';
 import ProgressBar from '../../components/shared/ProgressBar';
 import { barColor, labelColor, performanceLabel } from '../../utils/grading';
+import { useAuthStore } from '../../context/authStore';
 
 const avg = (a: (number | null)[]) => { const v = a.filter((x): x is number => x !== null && x !== undefined); return v.length ? Math.round((v.reduce((n, x) => n + x, 0) / v.length) * 100) / 100 : null; };
 
@@ -16,6 +17,7 @@ const StudentProfilePage: React.FC = () => {
   const [report, setReport] = useState<any>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'overview' | 'report'>('overview');
+  const isDean = useAuthStore((st) => st.user?.role === 'admin'); // Dean: view-only
 
   const load = useCallback(() => studentAPI.report(studentId!, classroomId || undefined).then((r) => { setReport(r.data.data); setError(''); })
     .catch((e) => setError(errMsg(e, 'Could not load this student'))), [studentId, classroomId]);
@@ -44,7 +46,7 @@ const StudentProfilePage: React.FC = () => {
         <div className="flex flex-wrap gap-2 items-center">
           {report.subjects.length > 1 || classroomId ? (
             <select value={classroomId} onChange={(e) => setParams(e.target.value ? { classroomId: e.target.value } : {})} className="rounded-xl border-2 border-plmun-green/15 px-3 py-2 text-sm bg-white">
-              <option value="">All my classes</option>{report.subjects.map((x: any) => <option key={x.classroomId} value={x.classroomId}>{x.name}</option>)}
+              <option value="">{isDean ? 'All classes' : 'All my classes'}</option>{report.subjects.map((x: any) => <option key={x.classroomId} value={x.classroomId}>{x.name}</option>)}
             </select>
           ) : null}
           <Link to={`/grades?classroomId=${classroomId || report.subjects[0]?.classroomId || ''}`} className="text-sm font-semibold px-4 py-2 rounded-xl border border-plmun-green/20 text-plmun-green hover:bg-plmun-green-pale">🧮 Grades</Link>
@@ -57,12 +59,33 @@ const StudentProfilePage: React.FC = () => {
         <button className={tabCls('report')} onClick={() => setTab('report')}>Student Progress Report</button>
       </div>
 
+      {isDean && (
+        <div className="no-print rounded-xl border border-plmun-gold/30 bg-plmun-gold/10 px-4 py-2 text-sm text-plmun-green">
+          👁️ View-only. Recommendations and grade changes are made by the student’s teachers.
+        </div>
+      )}
+
       {tab === 'overview' ? (
         <div className="space-y-4 no-print">
+          {isDean && (
+            <div className="bg-white rounded-2xl border border-plmun-green/10 p-5">
+              <h3 className="font-bold text-plmun-green mb-2">Assigned teachers & subjects</h3>
+              {report.subjects.length === 0 ? <p className="text-sm text-plmun-green/40">Not enrolled in any class.</p> : (
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {report.subjects.map((x: any) => (
+                    <Link key={x.classroomId} to={`/classrooms/${x.classroomId}`} className="rounded-xl border border-plmun-green/10 hover:border-plmun-gold p-3 block">
+                      <p className="font-semibold text-sm text-plmun-green">{x.name}{x.subject ? ` · ${x.subject}` : ''}</p>
+                      <p className="text-xs text-plmun-green/50">👩‍🏫 {x.teacherName}</p>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {report.intervention.needsSupport && (
             <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-4"><p className="font-bold text-red-700">⚠️ Needs additional academic support</p>
               <ul className="text-sm text-red-800 list-disc pl-5">{report.intervention.reasons.map((x: string) => <li key={x}>{x}</li>)}</ul>
-              <button onClick={() => setTab('report')} className="mt-2 text-sm font-semibold text-red-700 underline">Open progress report & add recommendations →</button></div>
+              <button onClick={() => setTab('report')} className="mt-2 text-sm font-semibold text-red-700 underline">{isDean ? 'Open the full progress report →' : 'Open progress report & add recommendations →'}</button></div>
           )}
           <div className="bg-white rounded-2xl border border-plmun-green/10 p-5 grid md:grid-cols-3 gap-5">
             <div className="text-center"><p className="text-xs text-plmun-green/50">Overall performance</p><p className="text-5xl font-extrabold" style={{ color: barColor(s.performance) }}>{s.performance ?? '—'}{s.performance !== null && <span className="text-2xl">%</span>}</p>
@@ -86,7 +109,9 @@ const StudentProfilePage: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="print-area"><ProgressReportView report={report} mode="teacher" onChanged={load} /></div>
+        <div className="print-area">
+          <fieldset disabled={isDean} className="min-w-0 border-0 p-0 m-0"><ProgressReportView report={report} mode="teacher" onChanged={load} /></fieldset>
+        </div>
       )}
     </div>
   );

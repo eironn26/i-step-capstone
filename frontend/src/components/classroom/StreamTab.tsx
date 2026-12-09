@@ -8,7 +8,7 @@ import { errMsg } from '../../utils/http';
 import Avatar from '../shared/Avatar';
 import CommentSection from '../shared/CommentSection';
 
-const StreamTab: React.FC<{ classroom: any; announcements: any[]; setAnnouncements: (a: any[]) => void; isTeacher: boolean }> = ({ classroom, announcements, setAnnouncements, isTeacher }) => {
+const StreamTab: React.FC<{ classroom: any; announcements: any[]; setAnnouncements: (a: any[]) => void; isTeacher: boolean; readOnly?: boolean }> = ({ classroom, announcements, setAnnouncements, isTeacher, readOnly = false }) => {
   const { user } = useAuthStore();
   const [content, setContent] = useState('');
   const [title, setTitle] = useState('');
@@ -34,7 +34,7 @@ const StreamTab: React.FC<{ classroom: any; announcements: any[]; setAnnouncemen
 
   return (
     <div className="space-y-4">
-      {(isTeacher || classroom.allow_student_posts) && (
+      {!readOnly && (isTeacher || classroom.allow_student_posts) && (
         <div className="bg-white rounded-2xl shadow-sm border border-plmun-green/10 p-5">
           <form onSubmit={handlePost}>
             <div className="flex gap-3">
@@ -82,8 +82,10 @@ const StreamTab: React.FC<{ classroom: any; announcements: any[]; setAnnouncemen
               </div>
               {a.title && <p className="font-semibold text-plmun-green mt-1">{a.title}</p>}
               <Linkified text={a.content} className="text-sm text-plmun-green/70 mt-1" />
-              <CommentSection classroomId={classroom.id} postId={a.id} initialCount={Number(a.comment_count) || 0}
-                onCountChange={(n) => setCount(a.id, n)} />
+              <fieldset disabled={readOnly} className="min-w-0 border-0 p-0 m-0">
+                <CommentSection classroomId={classroom.id} postId={a.id} initialCount={Number(a.comment_count) || 0}
+                  onCountChange={(n) => setCount(a.id, n)} />
+              </fieldset>
             </div>
           </div>
         </div>

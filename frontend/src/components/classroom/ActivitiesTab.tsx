@@ -15,7 +15,7 @@ const stateOf = (a: any) => {
 };
 
 // ---------- teacher: submissions + grading ----------
-const SubmissionsPanel: React.FC<{ assignment: any }> = ({ assignment }) => {
+const SubmissionsPanel: React.FC<{ assignment: any; readOnly?: boolean }> = ({ assignment, readOnly = false }) => {
   const [rows, setRows] = useState<any[] | null>(null);
   const [grading, setGrading] = useState<Record<string, { score: string; feedback: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -50,6 +50,9 @@ const SubmissionsPanel: React.FC<{ assignment: any }> = ({ assignment }) => {
           {r.submitted_at && (
             <>
               <Linkified text={r.content || ''} className="text-sm text-plmun-green/70 mt-2 bg-plmun-green-pale rounded-lg p-2" />
+              {readOnly ? (
+                <p className="text-sm mt-2 text-plmun-green">Score: <b>{r.score ?? '—'}</b>/{assignment.total_points}{r.feedback ? <span className="text-plmun-green/60"> · {r.feedback}</span> : null}</p>
+              ) : (
               <div className="flex flex-wrap gap-2 mt-2 items-center">
                 <input type="number" min={0} max={assignment.total_points} placeholder={`/${assignment.total_points}`} className="w-24 text-sm rounded-lg px-2 py-1.5 border border-plmun-green/15"
                   value={grading[r.submission_id]?.score ?? (r.score ?? '')}
@@ -61,6 +64,7 @@ const SubmissionsPanel: React.FC<{ assignment: any }> = ({ assignment }) => {
                   {busy === r.submission_id ? 'Saving…' : r.status === 'graded' ? 'Update grade' : 'Grade'}
                 </button>
               </div>
+              )}
             </>
           )}
         </div>
@@ -91,7 +95,7 @@ const SubmitBox: React.FC<{ a: any; onDone: () => void }> = ({ a, onDone }) => {
   );
 };
 
-const ActivitiesTab: React.FC<{ classroomId: string; isTeacher: boolean }> = ({ classroomId, isTeacher }) => {
+const ActivitiesTab: React.FC<{ classroomId: string; isTeacher: boolean; readOnly?: boolean }> = ({ classroomId, isTeacher, readOnly = false }) => {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
@@ -125,7 +129,7 @@ const ActivitiesTab: React.FC<{ classroomId: string; isTeacher: boolean }> = ({ 
 
   return (
     <div className="space-y-4">
-      {isTeacher && (
+      {isTeacher && !readOnly && (
         <div className="bg-white rounded-2xl shadow-sm border border-plmun-green/10 p-5">
           {!show ? <button onClick={() => setShow(true)} className="bg-plmun-green text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-plmun-green-light">+ New Activity</button> : (
             <form onSubmit={create} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -165,12 +169,12 @@ const ActivitiesTab: React.FC<{ classroomId: string; isTeacher: boolean }> = ({ 
                   <span className="text-plmun-green/60">{a.submitted_count}/{a.student_count} submitted · {a.late_count} late</span>
                   <div className="flex gap-3">
                     <button onClick={() => setOpen(open === a.id ? null : a.id)} className="text-plmun-gold-dark font-semibold hover:underline">{open === a.id ? 'Hide' : 'Submissions'}</button>
-                    <button onClick={() => remove(a.id)} className="text-red-500 hover:underline">Delete</button>
+                    {!readOnly && <button onClick={() => remove(a.id)} className="text-red-500 hover:underline">Delete</button>}
                   </div>
                 </div>
               ) : st && <span className={`text-[11px] px-2 py-1 rounded-full font-semibold whitespace-nowrap ${st.c}`}>{st.t}</span>}
             </div>
-            {isTeacher ? (open === a.id && <SubmissionsPanel assignment={a} />) : <SubmitBox a={a} onDone={load} />}
+            {isTeacher ? (open === a.id && <SubmissionsPanel assignment={a} readOnly={readOnly} />) : <SubmitBox a={a} onDone={load} />}
           </div>
         );
       })}

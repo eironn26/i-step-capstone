@@ -28,7 +28,7 @@ const getConfig = asyncHandler(async (req, res) => {
   const { isTeacher } = await assertClassroomAccess(req.user, classroomId);
   const r = await query('SELECT * FROM grading_configs WHERE classroom_id = $1', [classroomId]);
   const data = { configs: r.rows };
-  res.json({ success: true, data: { ...configPayload(configFor(data, classroomId)), canEdit: isTeacher, isDefault: !r.rows.length } });
+  res.json({ success: true, data: { ...configPayload(configFor(data, classroomId)), canEdit: isTeacher && req.user.role !== 'admin', isDefault: !r.rows.length } });
 });
 
 /** PUT /grades/config/:classroomId — teacher of the class / admin */

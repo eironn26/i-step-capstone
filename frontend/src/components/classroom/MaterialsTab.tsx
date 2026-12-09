@@ -10,7 +10,7 @@ const TYPES = [
 ];
 const icon = (t: string) => (TYPES.find((x) => x.v === t)?.l || '📁').split(' ')[0];
 
-const MaterialsTab: React.FC<{ classroomId: string; isTeacher: boolean }> = ({ classroomId, isTeacher }) => {
+const MaterialsTab: React.FC<{ classroomId: string; isTeacher: boolean; readOnly?: boolean }> = ({ classroomId, isTeacher, readOnly = false }) => {
   const [items, setItems] = useState<any[]>([]);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -63,7 +63,7 @@ const MaterialsTab: React.FC<{ classroomId: string; isTeacher: boolean }> = ({ c
 
   return (
     <div className="space-y-4">
-      {isTeacher && (
+      {isTeacher && !readOnly && (
         <div className="bg-white rounded-2xl shadow-sm border border-plmun-green/10 p-5">
           {!show ? (
             <button onClick={() => setShow(true)} className="bg-plmun-green text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-plmun-green-light">+ Add Material</button>
@@ -103,7 +103,7 @@ const MaterialsTab: React.FC<{ classroomId: string; isTeacher: boolean }> = ({ c
                 )}
               </div>
               {isTeacher ? (
-                <button onClick={() => remove(m.id)} className="text-xs text-red-500 hover:underline">Delete</button>
+                readOnly ? null : <button onClick={() => remove(m.id)} className="text-xs text-red-500 hover:underline">Delete</button>
               ) : (
                 <label className="flex items-center gap-1.5 text-xs text-plmun-green/60 cursor-pointer select-none">
                   <input type="checkbox" checked={done.has(m.id)} onChange={() => toggle(m.id)} /> Done

@@ -17,7 +17,24 @@ const getClassrooms = asyncHandler(async (req, res) => {
   const role = req.user.role;
 
   let result;
-  if (role === 'teacher' || role === 'admin') {
+  if (role === 'admin') {
+    // Dean: every active classroom with its teacher (read-only monitoring). Optional ?teacherId=
+    const teacherId = req.query.teacherId || null;
+    result = await query(
+      `SELECT c.*,
+        u.first_name as teacher_first_name, u.last_name as teacher_last_name, u.avatar_url as teacher_avatar,
+        COUNT(DISTINCT cm.id) as student_count,
+        COUNT(DISTINCT a.id) as assignment_count
+       FROM classrooms c
+       JOIN users u ON u.id = c.teacher_id
+       LEFT JOIN classroom_members cm ON cm.classroom_id = c.id AND cm.is_active = true
+       LEFT JOIN assignments a ON a.classroom_id = c.id
+       WHERE c.is_active = true AND ($1::uuid IS NULL OR c.teacher_id = $1::uuid)
+       GROUP BY c.id, u.first_name, u.last_name, u.avatar_url
+       ORDER BY u.last_name, c.name`,
+      [teacherId]
+    );
+  } else if (role === 'teacher') {
     result = await query(
       `SELECT c.*, 
         COUNT(DISTINCT cm.id) as student_count,

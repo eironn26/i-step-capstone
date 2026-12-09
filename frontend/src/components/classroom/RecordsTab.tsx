@@ -202,6 +202,67 @@ const TeacherRecords: React.FC<{ classroomId: string; members: any[] }> = ({ cla
   );
 };
 
-const RecordsTab: React.FC<{ classroomId: string; isTeacher: boolean; members: any[] }> = ({ classroomId, isTeacher, members }) =>
-  isTeacher ? <TeacherRecords classroomId={classroomId} members={members} /> : <StudentRecords classroomId={classroomId} />;
+/** Dean view: attendance sessions and participation records, no editing controls */
+const ReadOnlyRecords: React.FC<{ classroomId: string; members: any[] }> = ({ classroomId, members }) => {
+  const [sessions, setSessions] = useState<any[] | null>(null);
+  const [part, setPart] = useState<any[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null);
+  useEffect(() => {
+    Promise.all([activityAPI.getAttendance(classroomId), activityAPI.getParticipation(classroomId)])
+      .then(([a, p]) => { setSessions(a.data.data); setPart(p.data.data); })
+      .catch((e) => { toast.error(errMsg(e, 'Failed to load records')); setSessions([]); });
+  }, [classroomId]);
+  if (!sessions) return <div className="animate-pulse h-24 bg-white rounded-2xl" />;
+  return (
+    <div className="grid lg:grid-cols-2 gap-4">
+      <div className="bg-white rounded-2xl shadow-sm border border-plmun-green/10 p-5">
+        <h3 className="font-bold text-plmun-green mb-3">Attendance history</h3>
+        <div className="space-y-3 max-h-[32rem] overflow-y-auto pr-1">
+          {sessions.map((sess) => {
+            const c = (st: string) => sess.records.filter((r: any) => r.status === st).length;
+            const isOpen = openId === sess.id;
+            return (
+              <div key={sess.id} className="rounded-xl border border-plmun-green/15 bg-plmun-green-pale/40 overflow-hidden">
+                <button type="button" onClick={() => setOpenId(isOpen ? null : sess.id)} className="w-full text-left px-4 py-3">
+                  <p className="font-semibold text-plmun-green">{format(new Date(sess.session_date), 'EEEE, MMM d, yyyy')}</p>
+                  <p className="text-xs text-plmun-green/50 mt-0.5">{sess.session_title ? `${sess.session_title} · ` : ''}<span className="capitalize">{sess.grading_period}</span> · Present {c('present')} · Late {c('late')} · Absent {c('absent')} · Excused {c('excused')}
+                    <span className="ml-2 text-plmun-gold-dark font-semibold">{isOpen ? 'Hide ▲' : 'View ▼'}</span></p>
+                </button>
+                {isOpen && (
+                  <div className="border-t border-plmun-green/10 bg-white px-4 py-2 space-y-1">
+                    {members.map((m) => {
+                      const rec = sess.records.find((r: any) => r.student_id === m.id);
+                      return (
+                        <div key={m.id} className="flex items-center justify-between gap-2 py-1">
+                          <span className="text-sm text-plmun-green">{m.first_name} {m.last_name}</span>
+                          {rec ? <span className={`text-[11px] px-2 py-0.5 rounded-full capitalize font-semibold ${sColor[rec.status]}`}>{rec.status}</span> : <span className="text-[11px] text-plmun-green/30">—</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {!sessions.length && <p className="text-sm text-plmun-green/40">No attendance has been recorded yet.</p>}
+        </div>
+      </div>
+      <div className="bg-white rounded-2xl shadow-sm border border-plmun-green/10 p-5">
+        <h3 className="font-bold text-plmun-green mb-3">Class participation</h3>
+        <div className="max-h-[32rem] overflow-y-auto space-y-1">
+          {part.map((p) => (
+            <div key={p.id} className="flex items-center justify-between text-sm py-1 border-b border-plmun-green/5">
+              <span>{p.first_name} {p.last_name} <span className="text-xs text-plmun-green/40">{format(new Date(p.recorded_on), 'MMM d')} · {p.grading_period} {p.note && `· ${p.note}`}</span></span>
+              <b>{Number(p.score)}</b>
+            </div>
+          ))}
+          {!part.length && <p className="text-sm text-plmun-green/40">No participation recorded yet.</p>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const RecordsTab: React.FC<{ classroomId: string; isTeacher: boolean; members: any[]; readOnly?: boolean }> = ({ classroomId, isTeacher, members, readOnly = false }) =>
+  isTeacher ? (readOnly ? <ReadOnlyRecords classroomId={classroomId} members={members} /> : <TeacherRecords classroomId={classroomId} members={members} />) : <StudentRecords classroomId={classroomId} />;
 export default RecordsTab;

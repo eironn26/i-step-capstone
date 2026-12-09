@@ -199,6 +199,22 @@ export const adminAPI = {
 };
 
 // ============================================================
+// DEAN (read-only school-wide monitoring + academic terms)
+// ============================================================
+export const deanAPI = {
+  overview: (termId?: string) => api.get('/dean/overview', { params: termId ? { termId } : {} }),
+  monitoring: (params?: any) => api.get('/dean/monitoring', { params }),
+  attention: (params?: any) => api.get('/dean/attention', { params }),
+  report: (type: string, params?: any) => api.get(`/dean/reports/${type}`, { params }),
+  downloadReport: (type: string, params?: any) => api.get(`/dean/reports/${type}`, { params: { ...params, format: 'csv' }, responseType: 'blob' }),
+  activity: (limit?: number) => api.get('/dean/activity', { params: limit ? { limit } : {} }),
+  terms: () => api.get('/dean/terms'),
+  createTerm: (data: any) => api.post('/dean/terms', data),
+  updateTerm: (id: string, data: any) => api.patch(`/dean/terms/${id}`, data),
+  deleteTerm: (id: string) => api.delete(`/dean/terms/${id}`),
+};
+
+// ============================================================
 // DEVELOPER
 // ============================================================
 export const developerAPI = {
@@ -207,7 +223,7 @@ export const developerAPI = {
   setStatus: (userId: string, isActive: boolean) => api.patch(`/dev/users/${userId}/status`, { isActive }),
   setRole: (userId: string, role: string) => api.patch(`/dev/users/${userId}/role`, { role }),
   deleteUser: (userId: string, permanent = false) => api.delete(`/dev/users/${userId}`, { params: { permanent } }),
-  getAuditLogs: () => api.get('/dev/audit-logs'),
+  getAuditLogs: (params?: any) => api.get('/dev/audit-logs', { params }),
 };
 
 // Types

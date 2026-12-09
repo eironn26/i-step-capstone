@@ -24,6 +24,7 @@ import LeaderboardPage from './pages/gamification/LeaderboardPage';
 import BadgesPage from './pages/gamification/BadgesPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminTeachersPage from './pages/admin/AdminTeachersPage';
+import AcademicMonitoringPage from './pages/admin/AcademicMonitoringPage';
 import DeveloperUsersPage from './pages/developer/DeveloperUsersPage';
 import DeveloperAuditPage from './pages/developer/DeveloperAuditPage';
 import DeveloperLayout from './components/developer/DeveloperLayout';
@@ -81,10 +82,10 @@ function App() {
         {/* App Routes */}
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<DashboardRouter />} />
-          <Route path="/classrooms" element={<ClassroomsPage />} />
+          <Route path="/classrooms" element={<ProtectedRoute roles={['teacher', 'student']}><ClassroomsPage /></ProtectedRoute>} />
           <Route path="/classrooms/:classroomId" element={<ClassroomDetailPage />} />
-          <Route path="/quizzes" element={<QuizzesPage />} />
-          <Route path="/quizzes/builder/:quizId?" element={<ProtectedRoute roles={['teacher', 'admin']}><QuizBuilderPage /></ProtectedRoute>} />
+          <Route path="/quizzes" element={<ProtectedRoute roles={['teacher', 'student']}><QuizzesPage /></ProtectedRoute>} />
+          <Route path="/quizzes/builder/:quizId?" element={<ProtectedRoute roles={['teacher']}><QuizBuilderPage /></ProtectedRoute>} />
           <Route path="/quizzes/live/:sessionId" element={<LiveQuizPage />} />
           <Route path="/quizzes/join" element={<JoinQuizPage />} />
           <Route path="/assessments/:quizId/take" element={<ProtectedRoute roles={['student']}><TakeAssessmentPage /></ProtectedRoute>} />
@@ -99,6 +100,7 @@ function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin/users" element={<ProtectedRoute roles={['admin']}><AdminUsersPage /></ProtectedRoute>} />
           <Route path="/admin/teachers" element={<ProtectedRoute roles={['admin']}><AdminTeachersPage /></ProtectedRoute>} />
+          <Route path="/admin/monitoring" element={<ProtectedRoute roles={['admin']}><AcademicMonitoringPage /></ProtectedRoute>} />
         </Route>
 
         {/* Developer area (separate layout, not part of the dashboard) */}
