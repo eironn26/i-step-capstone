@@ -21,7 +21,7 @@ A full-stack LMS inspired by **Kahoot**, **Google Classroom**, **Canvas**, and *
 
 ## 🗂️ Project Structure
 
-```
+```text
 i-step/
 ├── backend/
 │   ├── src/
@@ -58,9 +58,9 @@ i-step/
 ├── database/
 │   └── schema.sql           # Full PostgreSQL schema
 │
-└── docs/
-    ├── API.md               # API reference
-    └── ERD.md               # Entity Relationship Diagram
+├── docs/
+│   ├── API.md               # API reference
+│   └── ERD.md               # Entity Relationship Diagram
 ```
 
 ---
@@ -72,13 +72,11 @@ i-step/
 - PostgreSQL 14+
 - npm or yarn
 
----
-
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/your-org/i-step.git
-cd i-step
+git clone https://github.com/eironn26/i-step-capstone.git
+cd i-step-capstone
 
 # Install backend dependencies
 cd backend && npm install
@@ -86,8 +84,6 @@ cd backend && npm install
 # Install frontend dependencies
 cd ../frontend && npm install
 ```
-
----
 
 ### 2. Setup PostgreSQL Database
 
@@ -99,8 +95,6 @@ psql -U postgres -c "CREATE DATABASE istep_db;"
 psql -U postgres -d istep_db -f ../database/schema.sql
 ```
 
----
-
 ### 3. Configure Backend Environment
 
 ```bash
@@ -108,7 +102,8 @@ cd backend
 cp .env.example .env
 ```
 
-Edit `.env`:
+Edit `.env` and provide your own local configuration:
+
 ```env
 NODE_ENV=development
 PORT=5000
@@ -118,30 +113,27 @@ DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=istep_db
 DB_USER=postgres
-DB_PASSWORD=your_password
+DB_PASSWORD=your_local_database_password
 
-JWT_SECRET=your-32-char-secret-here-change-this
-JWT_REFRESH_SECRET=your-refresh-secret-change-this
+JWT_SECRET=your-unique-secret-at-least-32-characters
+JWT_REFRESH_SECRET=your-unique-refresh-secret
 
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USER=your@gmail.com
-SMTP_PASS=your-app-password
+SMTP_USER=your-email@example.com
+SMTP_PASS=your-email-app-password
 ```
 
----
+**Important:** Never upload your actual `.env` file, passwords, API keys, or authentication secrets to GitHub.
 
 ### 4. Configure Frontend Environment
 
-```bash
-cd frontend
-cat > .env << EOF
+Configure the frontend environment variables according to your local setup:
+
+```env
 REACT_APP_API_URL=http://localhost:5000/api
 REACT_APP_SOCKET_URL=http://localhost:5000
-EOF
 ```
-
----
 
 ### 5. Start Development Servers
 
@@ -155,108 +147,25 @@ cd frontend
 npm start
 ```
 
-App runs at: **http://localhost:3000**
-API runs at: **http://localhost:5000**
-
----
-
-## 🔐 Default Demo Accounts
-
-After running the schema + seed, use these accounts:
-
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@istep.edu | password123 |
-| Teacher | teacher@istep.edu | password123 |
-| Student | student@istep.edu | password123 |
-
-> Create these via the `/auth/register` endpoint or `psql` directly.
+- Frontend: https://i-step-rho.vercel.app
+- Backend API: https://i-step-backend.onrender.com
 
 ---
 
 ## 🌐 Deployment
 
-### Option A: Railway (Easiest)
+The application supports separate frontend and backend deployments.
 
-1. Push to GitHub
-2. Connect repo to [Railway](https://railway.app)
-3. Add PostgreSQL plugin
-4. Set environment variables
-5. Deploy both `backend` and `frontend` as separate services
+### Deployment Configuration
 
-### Option B: Docker Compose
+1. Push the project to GitHub.
+2. Connect the repository to your chosen hosting provider.
+3. Configure the PostgreSQL database.
+4. Set the required environment variables through the hosting provider's dashboard.
+5. Deploy the frontend and backend services.
+6. Verify API connectivity and application functionality.
 
-```yaml
-# docker-compose.yml
-version: '3.8'
-services:
-  postgres:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_DB: istep_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-    volumes:
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
-    ports:
-      - "5432:5432"
-
-  backend:
-    build: ./backend
-    environment:
-      NODE_ENV: production
-      PORT: 5000
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: istep_db
-      DB_USER: postgres
-      DB_PASSWORD: password
-      JWT_SECRET: your-production-secret-min-32-chars
-      CLIENT_URL: http://localhost:3000
-    ports:
-      - "5000:5000"
-    depends_on:
-      - postgres
-
-  frontend:
-    build: ./frontend
-    environment:
-      REACT_APP_API_URL: http://localhost:5000/api
-      REACT_APP_SOCKET_URL: http://localhost:5000
-    ports:
-      - "3000:80"
-    depends_on:
-      - backend
-```
-
-```bash
-docker-compose up --build
-```
-
-### Option C: Manual VPS (Ubuntu)
-
-```bash
-# Install Node.js 18
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt-get install -y nodejs
-
-# Install PostgreSQL
-sudo apt install postgresql postgresql-contrib
-
-# Install PM2 for process management
-npm install -g pm2
-
-# Build frontend
-cd frontend && npm run build
-
-# Serve frontend with nginx
-sudo cp -r build/* /var/www/html/
-
-# Start backend with PM2
-cd ../backend
-pm2 start src/server.js --name i-step-api
-pm2 save && pm2 startup
-```
+**Security Note:** Use unique production credentials and secrets. Never use development passwords or commit environment files containing sensitive information.
 
 ---
 
@@ -265,7 +174,7 @@ pm2 save && pm2 startup
 ### Backend
 - **Node.js + Express** — REST API server
 - **Socket.IO** — Real-time quiz sessions and live chat
-- **PostgreSQL** — Primary database with full schema
+- **PostgreSQL** — Primary database
 - **JWT** — Access + refresh token authentication
 - **bcryptjs** — Password hashing
 - **Helmet + CORS** — Security middleware
@@ -285,20 +194,20 @@ pm2 save && pm2 startup
 
 ## 📐 Architecture
 
-```
+```text
 Browser ──────► React SPA (Port 3000)
                     │
                     │ REST API calls
                     ▼
-              Express API (Port 5000)
-              ├── JWT Auth Middleware
-              ├── RBAC Middleware
-              ├── Controllers
-              └── pg Pool ──► PostgreSQL (Port 5432)
+               Express API (Port 5000)
+               ├── JWT Auth Middleware
+               ├── RBAC Middleware
+               ├── Controllers
+               └── pg Pool ──► PostgreSQL (Port 5432)
 
-              Socket.IO (Port 5000)
-              ├── Quiz Rooms
-              └── Live Chat Rooms
+               Socket.IO (Port 5000)
+               ├── Quiz Rooms
+               └── Live Chat Rooms
 ```
 
 ---
@@ -309,7 +218,7 @@ Browser ──────► React SPA (Port 3000)
 - ERD diagram: `docs/ERD.md`
 - 22 tables covering all platform features
 - UUID primary keys throughout
-- Proper indexes on all foreign keys and search columns
+- Proper indexes on foreign keys and search columns
 - Auto-updating `updated_at` triggers
 
 ---
@@ -331,21 +240,21 @@ Browser ──────► React SPA (Port 3000)
 
 ## 🔒 Security Practices
 
-- JWT access tokens (7d) + refresh tokens (30d)
-- Passwords hashed with bcrypt (12 rounds)
+- JWT access and refresh token authentication
+- Password hashing using bcrypt
 - Helmet.js security headers
 - CORS configured per environment
-- Rate limiting on all API routes (100 req/15min)
-- Input validation on all endpoints
-- Role-based access control (Admin > Teacher > Student)
-- SQL parameterized queries (no raw string concatenation)
+- Rate limiting on API routes
+- Input validation
+- Role-based access control (Admin, Teacher, Student)
+- SQL parameterized queries
 
 ---
 
 ## 📄 License
 
-MIT License — free for educational and commercial use.
+MIT License — free for educational and commercial use, subject to the terms of the MIT License.
 
 ---
 
-Built with ❤️ for modern education.
+**Built with ❤️ for modern education.**
